@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="減脂管理"/>
+  <title>減脂管理</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#f2f4f8; --card:#ffffff;
+      --primary:#4f7cff; --primary-light:#eef2ff;
+      --danger:#ff4d6d; --danger-light:#fff0f3;
+      --success:#2ec4a9; --success-light:#e8faf7;
+      --warning:#ff9f1c; --warning-light:#fff8ee;
+      --text:#1a1d2e; --text2:#6b7280; --text3:#b0b7c3;
+      --border:#e8eaf0; --radius:16px; --radius-sm:10px;
+      --shadow:0 2px 12px rgba(79,124,255,0.08);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    body{font-family:'Nunito',-apple-system,sans-serif;background:var(--bg);color:var(--text);max-width:430px;margin:0 auto;min-height:100vh;}
+
+    .header{background:var(--card);padding:52px 20px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+    .header-row{display:flex;justify-content:space-between;align-items:flex-end;}
+    .header h1{font-size:24px;font-weight:800;}
+    .header p{font-size:13px;color:var(--text2);margin-top:2px;}
+    .header-badge{background:var(--primary-light);color:var(--primary);font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;}
+
+    .tab-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--card);border-top:1px solid var(--border);display:flex;z-index:100;}
+    .tab-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0 14px;cursor:pointer;background:none;border:none;color:var(--text3);font-size:10px;font-family:'Nunito',sans-serif;font-weight:600;gap:3px;transition:color 0.2s;}
+    .tab-item.active{color:var(--primary);}
+    .tab-item svg{width:22px;height:22px;}
+
+    .page{display:none;padding:16px 16px 100px;}
+    .page.active{display:block;}
+
+    .card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow);}
+    .card-title{font-size:11px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;}
+
+    .stats-row{display:flex;gap:8px;}
+    .stat-box{flex:1;background:var(--bg);border-radius:var(--radius-sm);padding:12px 8px;text-align:center;}
+    .stat-box.hi{background:var(--primary-light);}
+    .stat-value{font-size:20px;font-weight:800;}
+    .stat-value.blue{color:var(--primary);}
+    .stat-unit{font-size:11px;color:var(--text2);margin-top:1px;}
+
+    .ai-tip{border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--primary);background:var(--primary-light);}
+    .ai-tip.warn{border-color:var(--warning);background:var(--warning-light);}
+    .ai-tip.good{border-color:var(--success);background:var(--success-light);}
+    .ai-tip.danger{border-color:var(--danger);background:var(--danger-light);}
+    .ai-tip-icon{font-size:22px;flex-shrink:0;}
+    .ai-tip-text{font-size:14px;line-height:1.6;font-weight:600;}
+    .ai-tip-sub{font-size:12px;color:var(--text2);margin-top:3px;font-weight:400;}
+
+    .form-group{margin-bottom:14px;}
+    .form-label{font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px;display:block;}
+    .form-input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:16px;font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);outline:none;transition:border-color 0.2s,background 0.2s;}
+    .form-input:focus{border-color:var(--primary);background:#fff;}
+    .form-row{display:flex;gap:10px;}
+    .form-row .form-group{flex:1;margin-bottom:0;}
+    .form-row-mb{display:flex;gap:10px;margin-bottom:14px;}
+    .form-row-mb .form-group{flex:1;margin-bottom:0;}
+
+    .cycle-buttons{display:flex;gap:8px;flex-wrap:wrap;}
+    .cycle-btn{padding:8px 14px;border-radius:20px;border:1.5px solid var(--border);background:var(--bg);font-size:13px;font-family:'Nunito',sans-serif;font-weight:600;cursor:pointer;color:var(--text2);transition:all 0.2s;}
+    .cycle-btn.selected{background:var(--danger);border-color:var(--danger);color:#fff;}
+
+    .btn-primary{width:100%;padding:14px;background:var(--primary);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;transition:opacity 0.2s;}
+    .btn-primary:active{opacity:0.85;}
+    .btn-secondary{width:100%;padding:12px;background:var(--bg);color:var(--primary);border:1.5px solid var(--primary);border-radius:var(--radius-sm);font-size:14px;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;margin-bottom:10px;}
+    .btn-sm{padding:5px 10px;border-radius:8px;font-size:12px;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;border:none;}
+    .btn-edit{background:var(--primary-light);color:var(--primary);}
+    .btn-delete{background:var(--danger-light);color:var(--danger);}
+
+    /* 日期切換器 */
+    .date-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+    .date-nav-label{font-size:13px;font-weight:800;color:var(--text);flex:1;text-align:center;}
+    .date-nav-btn{background:var(--bg);border:1.5px solid var(--border);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--text2);flex-shrink:0;}
+    .date-nav-btn:disabled{opacity:0.3;cursor:default;}
+    .period-toggle{display:flex;background:var(--bg);border-radius:20px;padding:3px;margin-bottom:12px;}
+    .period-btn{flex:1;padding:6px;border:none;border-radius:17px;font-size:12px;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;background:transparent;color:var(--text2);transition:all 0.2s;}
+    .period-btn.active{background:var(--card);color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,0.1);}
+
+    /* 週對比卡片 */
+    .compare-card{background:var(--bg);border-radius:var(--radius-sm);padding:12px;margin-bottom:8px;}
+    .compare-row{display:flex;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);}
+    .compare-row:last-child{border-bottom:none;}
+    .compare-label{font-size:12px;font-weight:700;color:var(--text2);width:60px;flex-shrink:0;}
+    .compare-this{flex:1;text-align:center;}
+    .compare-last{flex:1;text-align:center;}
+    .compare-diff{width:70px;text-align:right;font-size:13px;font-weight:800;flex-shrink:0;}
+    .compare-val{font-size:15px;font-weight:800;}
+    .compare-sub{font-size:10px;color:var(--text3);}
+    .diff-good{color:var(--success);}
+    .diff-bad{color:var(--danger);}
+    .diff-neutral{color:var(--text3);}
+    .compare-header{display:flex;margin-bottom:4px;}
+    .compare-header-label{width:60px;flex-shrink:0;}
+    .compare-header-col{flex:1;text-align:center;font-size:11px;font-weight:800;color:var(--text3);}
+    .compare-header-diff{width:70px;text-align:right;font-size:11px;font-weight:800;color:var(--text3);}
+
+    .upload-area{border:2px dashed var(--border);border-radius:var(--radius);padding:28px;text-align:center;cursor:pointer;transition:all 0.2s;margin-bottom:10px;}
+    .upload-area:hover{border-color:var(--primary);background:var(--primary-light);}
+    .upload-icon{font-size:34px;margin-bottom:8px;}
+    .upload-text{font-size:13px;color:var(--text2);font-weight:600;}
+
+    .meal-section{margin-bottom:14px;}
+    .meal-section-title{font-size:13px;font-weight:800;margin-bottom:6px;}
+    .meal-item{background:var(--bg);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+    .meal-info{flex:1;}
+    .meal-name{font-size:14px;font-weight:700;}
+    .meal-meta{font-size:11px;color:var(--text2);margin-top:2px;}
+    .meal-actions{display:flex;gap:6px;flex-shrink:0;}
+
+    .history-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);}
+    .history-item:last-child{border-bottom:none;}
+    .history-main{font-size:16px;font-weight:800;}
+    .history-sub{font-size:12px;color:var(--text2);margin-top:2px;}
+    .history-tag{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--danger-light);color:var(--danger);flex-shrink:0;}
+
+    .chart-wrap{position:relative;height:160px;margin-top:4px;}
+
+    .report-stat{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;}
+    .report-stat:last-child{border-bottom:none;}
+    .report-label{color:var(--text2);font-weight:600;}
+    .report-value{font-weight:800;}
+    .report-value.up{color:var(--danger);}
+    .report-value.down{color:var(--success);}
+    .advice-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;font-weight:600;line-height:1.5;}
+    .advice-item:last-child{border-bottom:none;}
+    .advice-num{width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+
+    .divider{text-align:center;font-size:12px;font-weight:700;color:var(--text3);margin:10px 0;display:flex;align-items:center;gap:8px;}
+    .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+    .modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(26,29,46,0.5);z-index:300;align-items:flex-end;justify-content:center;}
+    .modal-overlay.show{display:flex;}
+    .modal{background:var(--card);border-radius:24px 24px 0 0;padding:20px 20px 40px;width:100%;max-width:430px;max-height:88vh;overflow-y:auto;}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+    .modal-title{font-size:18px;font-weight:800;}
+    .modal-close{background:var(--bg);border:none;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;color:var(--text2);}
+
+    .empty{text-align:center;padding:32px 20px;color:var(--text3);}
+    .empty-icon{font-size:36px;margin-bottom:8px;}
+    .empty p{font-size:13px;font-weight:600;}
+
+    .loading-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(26,29,46,0.6);z-index:400;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#fff;font-size:15px;font-weight:700;}
+    .loading-overlay.show{display:flex;}
+    .loading-spin{width:44px;height:44px;border:4px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin 0.8s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 20px;border-radius:20px;font-size:14px;font-weight:700;z-index:500;opacity:0;transition:opacity 0.3s;white-space:nowrap;pointer-events:none;}
+    .toast.show{opacity:1;}
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div><h1>🏃‍♀️ 減脂管理</h1><p id="today-date"></p></div>
+    <div class="header-badge" id="header-goal-badge">目標 -- kg</div>
+  </div>
+</div>
+
+<!-- 首頁 -->
+<div class="page active" id="page-home">
+  <div class="card">
+    <div class="card-title">今日概況</div>
+    <div class="stats-row">
+      <div class="stat-box hi"><div class="stat-value blue" id="home-weight">--</div><div class="stat-unit">體重 kg</div></div>
+      <div class="stat-box"><div class="stat-value" id="home-calories">0</div><div class="stat-unit">熱量 kcal</div></div>
+      <div class="stat-box"><div class="stat-value" id="home-protein">0</div><div class="stat-unit">蛋白質 g</div></div>
+      <div class="stat-box"><div class="stat-value" id="home-fat">0</div><div class="stat-unit">脂肪 g</div></div>
+    </div>
+  </div>
+  <!-- BMR + 體重預測卡片 -->
+  <div class="card" id="bmr-card">
+    <div class="card-title">基礎代謝 &amp; 熱量狀態</div>
+    <div class="stats-row" style="margin-bottom:10px">
+      <div class="stat-box">
+        <div class="stat-value" id="home-bmr" style="font-size:17px">--</div>
+        <div class="stat-unit">基礎代謝 kcal</div>
+      </div>
+      <div class="stat-box" id="cal-status-box">
+        <div class="stat-value" id="home-cal-diff" style="font-size:17px">--</div>
+        <div class="stat-unit" id="home-cal-status">今日剩餘</div>
+      </div>
+    </div>
+    <div id="weight-prediction" style="background:var(--bg);border-radius:var(--radius-sm);padding:12px;font-size:13px;line-height:1.7">
+      <span style="font-weight:800">📈 體重預測</span><br/>
+      <span id="prediction-text" style="color:var(--text2)">累積 14 天以上數據後顯示預測</span>
+    </div>
+  </div>
+
+  <div class="ai-tip" id="ai-tip-box">
+    <div class="ai-tip-icon">🧠</div>
+    <div>
+      <div class="ai-tip-text" id="ai-tip-text">輸入今日體重和飲食後，點下方按鈕獲取 AI 建議</div>
+      <div class="ai-tip-sub" id="ai-tip-sub"></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">今日飲食</div><div id="home-meals-summary"></div></div>
+  <button class="btn-primary" onclick="getAITip()">🧠 獲取 AI 今日建議</button>
+</div>
+
+<!-- 身體數據 -->
+<div class="page" id="page-body">
+  <div class="card">
+    <div class="card-title">輸入今日數據</div>
+    <div class="form-row-mb">
+      <div class="form-group"><label class="form-label">體重（kg）</label><input class="form-input" type="number" id="input-weight" placeholder="55.2" step="0.1"/></div>
+      <div class="form-group"><label class="form-label">體脂（%）</label><input class="form-input" type="number" id="input-bodyfat" placeholder="25.5" step="0.1"/></div>
+    </div>
+    <div class="form-group"><label class="form-label">肌肉量（kg，選填）</label><input class="form-input" type="number" id="input-muscle" placeholder="42.0" step="0.1"/></div>
+    <div class="form-group">
+      <label class="form-label">經期狀態</label>
+      <div class="cycle-buttons">
+        <button class="cycle-btn selected" onclick="selectCycle(this,'無')">無</button>
+        <button class="cycle-btn" onclick="selectCycle(this,'經期中')">經期中</button>
+        <button class="cycle-btn" onclick="selectCycle(this,'經前')">經前</button>
+        <button class="cycle-btn" onclick="selectCycle(this,'經後')">經後</button>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">備註</label><input class="form-input" type="text" id="input-note" placeholder="水腫、熬夜、壓力大..."/></div>
+    <button class="btn-primary" onclick="saveBodyData()">儲存數據</button>
+  </div>
+
+  <!-- 週對比 -->
+  <div class="card">
+    <div class="card-title">本週 vs 上週對比</div>
+    <div id="week-compare"></div>
+  </div>
+
+  <!-- 體重趨勢圖 + 切換器 -->
+  <div class="card">
+    <div class="card-title">體重趨勢</div>
+    <div class="period-toggle">
+      <button class="period-btn active" id="weight-period-week" onclick="setWeightPeriod('week')">週</button>
+      <button class="period-btn" id="weight-period-month" onclick="setWeightPeriod('month')">月</button>
+    </div>
+    <div class="date-nav">
+      <button class="date-nav-btn" id="weight-prev" onclick="shiftWeightChart(-1)">‹</button>
+      <div class="date-nav-label" id="weight-range-label"></div>
+      <button class="date-nav-btn" id="weight-next" onclick="shiftWeightChart(1)">›</button>
+    </div>
+    <div class="chart-wrap"><canvas id="weight-chart"></canvas></div>
+  </div>
+
+  <!-- 體脂/肌肉趨勢圖 + 切換器 -->
+  <div class="card">
+    <div class="card-title">體脂 / 肌肉趨勢</div>
+    <div class="period-toggle">
+      <button class="period-btn active" id="bf-period-week" onclick="setBfPeriod('week')">週</button>
+      <button class="period-btn" id="bf-period-month" onclick="setBfPeriod('month')">月</button>
+    </div>
+    <div class="date-nav">
+      <button class="date-nav-btn" id="bf-prev" onclick="shiftBfChart(-1)">‹</button>
+      <div class="date-nav-label" id="bf-range-label"></div>
+      <button class="date-nav-btn" id="bf-next" onclick="shiftBfChart(1)">›</button>
+    </div>
+    <div class="chart-wrap"><canvas id="bodyfat-chart"></canvas></div>
+  </div>
+
+  <div class="card"><div class="card-title">歷史紀錄</div><div id="body-history"></div></div>
+</div>
+
+<!-- 飲食紀錄 -->
+<div class="page" id="page-food">
+  <div class="card">
+    <div class="card-title">新增飲食</div>
+    <div class="upload-area" onclick="document.getElementById('food-photo').click()">
+      <div class="upload-icon">📷</div>
+      <div class="upload-text">拍照或上傳食物圖片（AI 自動辨識）</div>
+    </div>
+    <input type="file" id="food-photo" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(event)"/>
+    <div id="photo-preview"></div>
+    <div class="divider">或</div>
+    <button class="btn-secondary" onclick="openMealModal(-1)">✏️ 手動輸入飲食</button>
+  </div>
+  <div class="card" id="ai-result-card" style="display:none">
+    <div class="card-title">AI 辨識結果（可修改）</div>
+    <div class="form-group"><label class="form-label">食物名稱</label><input class="form-input" type="text" id="result-name"/></div>
+    <div class="form-group"><label class="form-label">餐別</label><select class="form-input" id="result-meal"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option></select></div>
+    <div class="form-row-mb">
+      <div class="form-group"><label class="form-label">熱量 kcal</label><input class="form-input" type="number" id="result-calories"/></div>
+      <div class="form-group"><label class="form-label">蛋白質 g</label><input class="form-input" type="number" id="result-protein"/></div>
+    </div>
+    <div class="form-row-mb">
+      <div class="form-group"><label class="form-label">碳水 g</label><input class="form-input" type="number" id="result-carbs"/></div>
+      <div class="form-group"><label class="form-label">脂肪 g</label><input class="form-input" type="number" id="result-fat"/></div>
+    </div>
+    <button class="btn-primary" onclick="saveAIResult()">儲存這餐</button>
+  </div>
+  <div class="card"><div class="card-title">今日飲食紀錄</div><div id="today-meals"></div></div>
+</div>
+
+<!-- 週報 -->
+<div class="page" id="page-weekly">
+  <div class="card">
+    <div class="card-title">每日熱量</div>
+    <div class="date-nav">
+      <button class="date-nav-btn" id="cal-prev" onclick="shiftCalChart(-1)">‹</button>
+      <div class="date-nav-label" id="cal-range-label"></div>
+      <button class="date-nav-btn" id="cal-next" onclick="shiftCalChart(1)">›</button>
+    </div>
+    <div class="chart-wrap"><canvas id="calorie-chart"></canvas></div>
+  </div>
+  <div class="card"><div class="card-title">本週數據摘要</div><div id="weekly-stats"></div></div>
+  <div class="card"><div class="card-title">AI 週報分析</div><div id="weekly-ai-content"><div class="empty"><div class="empty-icon">📊</div><p>點下方按鈕產生本週 AI 分析</p></div></div></div>
+  <button class="btn-primary" onclick="generateWeeklyReport()">📊 產生 AI 週報</button>
+</div>
+
+<!-- 設定 -->
+<div class="page" id="page-settings">
+  <div class="card">
+    <div class="card-title">個人資料</div>
+    <div class="form-row-mb">
+      <div class="form-group"><label class="form-label">身高（cm）</label><input class="form-input" type="number" id="setting-height" placeholder="162"/></div>
+      <div class="form-group"><label class="form-label">年齡</label><input class="form-input" type="number" id="setting-age" placeholder="28"/></div>
+    </div>
+    <div class="form-row-mb">
+      <div class="form-group"><label class="form-label">目前體重（kg）</label><input class="form-input" type="number" id="setting-weight" placeholder="55.0" step="0.1"/></div>
+      <div class="form-group"><label class="form-label">目標體重（kg）</label><input class="form-input" type="number" id="setting-goal" placeholder="50.0" step="0.1"/></div>
+    </div>
+    <button class="btn-primary" onclick="saveProfile()">儲存個人資料</button>
+  </div>
+  <div class="card">
+    <div class="card-title">OpenAI API Key</div>
+    <div class="form-group"><label class="form-label">API Key</label><input class="form-input" type="password" id="api-key-input" placeholder="sk-proj-..."/></div>
+    <button class="btn-primary" onclick="saveApiKey()">儲存 API Key</button>
+  </div>
+  <div class="card"><div class="card-title">關於</div><p style="font-size:13px;color:var(--text2);line-height:1.8">個人減脂管理系統 v3.0<br>資料僅儲存在你的裝置上<br>AI 功能使用 OpenAI GPT-4o</p></div>
+</div>
+
+<!-- Tab Bar -->
+<div class="tab-bar">
+  <button class="tab-item active" onclick="switchTab('home',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>首頁
+  </button>
+  <button class="tab-item" onclick="switchTab('body',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>身體數據
+  </button>
+  <button class="tab-item" onclick="switchTab('food',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 010 8h-1"/><path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>飲食紀錄
+  </button>
+  <button class="tab-item" onclick="switchTab('weekly',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>週報
+  </button>
+  <button class="tab-item" onclick="switchTab('settings',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>設定
+  </button>
+</div>
+
+<!-- 手動輸入 Modal -->
+<div class="modal-overlay" id="meal-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="meal-modal-title">新增飲食</div>
+      <button class="modal-close" onclick="closeMealModal()">✕</button>
+    </div>
+    <div class="form-group"><label class="form-label">食物名稱</label><input class="form-input" type="text" id="modal-name" placeholder="例：白飯、雞胸肉..."/></div>
+    <div class="form-group"><label class="form-label">餐別</label><select class="form-input" id="modal-meal-type"><option>早餐</option><option>午餐</option><option>晚餐</option><option>點心</option></select></div>
+    <div class="form-row-mb">
+      <div class="form-group"><label class="form-label">熱量 kcal</label><input class="form-input" type="number" id="modal-calories" placeholder="350"/></div>
+      <div class="form-group"><label class="form-label">蛋白質 g</label><input class="form-input" type="number" id="modal-protein" placeholder="30"/></div>
+    </div>
+    <div class="form-row-mb">
+      <div class="form-group"><label class="form-label">碳水 g</label><input class="form-input" type="number" id="modal-carbs" placeholder="40"/></div>
+      <div class="form-group"><label class="form-label">脂肪 g</label><input class="form-input" type="number" id="modal-fat" placeholder="10"/></div>
+    </div>
+    <button class="btn-primary" onclick="saveMealFromModal()">儲存</button>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loading"><div class="loading-spin"></div><div id="loading-text">AI 分析中...</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ── 基礎 ──
+const today = new Date();
+const todayKey = today.toISOString().split('T')[0];
+document.getElementById('today-date').textContent = today.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+
+let selectedCycle = '無';
+let editingMealIndex = -1;
+
+// 圖表狀態
+let weightPeriod = 'week', weightOffset = 0;
+let bfPeriod = 'week', bfOffset = 0;
+let calOffset = 0;
+let weightChartInst = null, bfChartInst = null, calChartInst = null;
+
+// ── 工具 ──
+const getMeals = k => JSON.parse(localStorage.getItem('meals_'+k)||'[]');
+const setMeals = (k,d) => localStorage.setItem('meals_'+k,JSON.stringify(d));
+const getBodyRecords = () => JSON.parse(localStorage.getItem('body_records')||'[]');
+const getProfile = () => JSON.parse(localStorage.getItem('profile')||'{}');
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function showLoading(msg){document.getElementById('loading-text').textContent=msg||'AI 分析中...';document.getElementById('loading').classList.add('show');}
+function hideLoading(){document.getElementById('loading').classList.remove('show');}
+function calcBMR(p,w){if(!p.height||!p.age||!w)return null;return Math.round(10*w+6.25*p.height-5*p.age-161);}
+
+function addDays(date, n){const d=new Date(date);d.setDate(d.getDate()+n);return d;}
+function fmtKey(d){return d.toISOString().split('T')[0];}
+function fmtLabel(d){return (d.getMonth()+1)+'/'+(d.getDate());}
+
+// 取得一段日期陣列
+function getDayRange(endDate, count){
+  const days=[];
+  for(let i=count-1;i>=0;i--){
+    const d=new Date(endDate);d.setDate(d.getDate()-i);
+    days.push(d);
+  }
+  return days;
+}
+
+// 週的起訖（週一到週日）
+function getWeekRange(offset){
+  const d=new Date(today);
+  const day=d.getDay()||7;
+  d.setDate(d.getDate()-day+1+offset*7);
+  const start=new Date(d);
+  const end=new Date(d);end.setDate(end.getDate()+6);
+  return {start,end};
+}
+
+// 月的起訖
+function getMonthRange(offset){
+  const d=new Date(today.getFullYear(),today.getMonth()+offset,1);
+  const start=new Date(d);
+  const end=new Date(d.getFullYear(),d.getMonth()+1,0);
+  return {start,end};
+}
+
+function rangeLabel(start,end){
+  return fmtLabel(start)+' – '+fmtLabel(end);
+}
+
+// ── Tab ──
+function switchTab(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='home') updateHome();
+  if(name==='body'){renderBodyHistory();renderWeekCompare();renderWeightChart();renderBfChart();}
+  if(name==='food') renderTodayMeals();
+  if(name==='weekly'){renderCalChart();renderWeeklyStats();}
+  if(name==='settings') loadProfile();
+}
+
+// ── 首頁 ──
+function updateHome(){
+  const records=getBodyRecords();
+  const rec=records.find(r=>r.date===todayKey);
+  document.getElementById('home-weight').textContent=rec?rec.weight:'--';
+  const meals=getMeals(todayKey);
+  const totalCal=meals.reduce((s,m)=>s+(m.calories||0),0);
+  document.getElementById('home-calories').textContent=totalCal;
+  document.getElementById('home-protein').textContent=Math.round(meals.reduce((s,m)=>s+(m.protein||0),0));
+  document.getElementById('home-fat').textContent=Math.round(meals.reduce((s,m)=>s+(m.fat||0),0));
+  const p=getProfile();
+  if(p.goal) document.getElementById('header-goal-badge').textContent='目標 '+p.goal+' kg';
+
+  // BMR 計算與顯示
+  const currentWeight=rec?.weight||p.weight;
+  const bmr=calcBMR(p,currentWeight);
+  const bmrEl=document.getElementById('home-bmr');
+  const diffEl=document.getElementById('home-cal-diff');
+  const statusEl=document.getElementById('home-cal-status');
+  const calBox=document.getElementById('cal-status-box');
+  if(bmr){
+    bmrEl.textContent=bmr;
+    const diff=bmr-totalCal;
+    diffEl.textContent=(diff>=0?'+':'')+diff;
+    calBox.style.background='';
+    if(totalCal===0){
+      statusEl.textContent='今日剩餘';
+      diffEl.style.color='var(--text)';
+    } else if(diff<0){
+      statusEl.textContent='已超過代謝';
+      diffEl.style.color='var(--danger)';
+      calBox.style.background='var(--danger-light)';
+    } else if(diff<200){
+      statusEl.textContent='接近基礎代謝';
+      diffEl.style.color='var(--warning)';
+      calBox.style.background='var(--warning-light)';
+    } else {
+      statusEl.textContent='今日剩餘';
+      diffEl.style.color='var(--success)';
+      calBox.style.background='var(--success-light)';
+    }
+  } else {
+    bmrEl.textContent='--';
+    diffEl.textContent='--';
+    statusEl.textContent='請先設定資料';
+  }
+
+  // 體重預測
+  renderWeightPrediction(p, records);
+
+  // 今日飲食摘要（含編輯刪除，修正舊資料 meal/mealType 相容）
+  const el=document.getElementById('home-meals-summary');
+  if(!meals.length){el.innerHTML='<div class="empty"><div class="empty-icon">🍽️</div><p>今天還沒有飲食紀錄</p></div>';return;}
+  el.innerHTML=meals.map((m,i)=>{
+    const mealType=m.mealType||m.meal||'未分類';
+    return `<div class="meal-item">
+      <div class="meal-info">
+        <div class="meal-name">${mealType} · ${m.name}</div>
+        <div class="meal-meta">${m.calories} kcal · 蛋白質 ${m.protein}g · 脂肪 ${m.fat||0}g</div>
+      </div>
+      <div class="meal-actions">
+        <button class="btn-sm btn-edit" onclick="openMealModal(${i})">編輯</button>
+        <button class="btn-sm btn-delete" onclick="deleteMealHome(${i})">刪除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── 體重預測 ──
+function renderWeightPrediction(p, records){
+  const el=document.getElementById('prediction-text');
+  if(!p.goal){el.innerHTML='<span style="color:var(--text3)">請先在設定頁輸入目標體重</span>';return;}
+
+  // 取最近14天有體重的紀錄，按日期排序（舊→新）
+  const sorted=records.filter(r=>r.weight).sort((a,b)=>a.date.localeCompare(b.date));
+  if(sorted.length<3){el.innerHTML='<span style="color:var(--text3)">累積 3 筆以上體重紀錄後顯示預測</span>';return;}
+
+  const latest=sorted[sorted.length-1];
+  const currentW=latest.weight;
+  const goal=parseFloat(p.goal);
+
+  // 已達目標
+  if(currentW<=goal){
+    el.innerHTML=`🎉 <span style="color:var(--success);font-weight:800">已達到目標體重 ${goal} kg！</span><br><span style="color:var(--text2)">繼續保持現在的飲食習慣</span>`;
+    return;
+  }
+
+  // 用最近的紀錄計算每天平均變化（線性迴歸斜率）
+  const n=sorted.length;
+  const xVals=sorted.map((_,i)=>i);
+  const yVals=sorted.map(r=>r.weight);
+  const xMean=xVals.reduce((a,b)=>a+b,0)/n;
+  const yMean=yVals.reduce((a,b)=>a+b,0)/n;
+  const num=xVals.reduce((s,x,i)=>s+(x-xMean)*(yVals[i]-yMean),0);
+  const den=xVals.reduce((s,x)=>s+(x-xMean)**2,0);
+  const dailyChange=den>0?num/den:0; // kg/天（負數=減重中）
+
+  const weeklyChange=(dailyChange*7).toFixed(2);
+  const ptEl=document.getElementById('prediction-text');
+
+  if(dailyChange>=0){
+    // 體重上升或停滯
+    const rec=records.find(r=>r.date===todayKey);
+    const cycleNote=rec?.cycle&&rec.cycle!=='無'?`（${rec.cycle}期間體重波動正常）`:'';
+    ptEl.innerHTML=`⚠️ <span style="font-weight:800;color:var(--warning)">近期體重未減少 ${cycleNote}</span><br><span style="color:var(--text2)">建議重新檢視飲食與運動習慣</span>`;
+    return;
+  }
+
+  // 計算預測週數
+  const diff=currentW-goal;
+  const weeksNeeded=Math.ceil(diff/Math.abs(dailyChange*7));
+  const targetDate=new Date(today);
+  targetDate.setDate(targetDate.getDate()+weeksNeeded*7);
+  const targetDateStr=targetDate.toLocaleDateString('zh-TW',{year:'numeric',month:'long'});
+
+  ptEl.innerHTML=`
+    <span style="font-weight:800;color:var(--primary)">目前：${currentW} kg　目標：${goal} kg</span><br>
+    <span style="color:var(--text2)">近期速度：每週 <span style="font-weight:800;color:var(--success)">${weeklyChange} kg</span></span><br>
+    <span style="color:var(--text2)">預計 <span style="font-weight:800;color:var(--primary)">${weeksNeeded} 週</span> 後達標（約 ${targetDateStr}）</span>
+  `;
+}
+
+// ── AI 今日建議 ──
+async function getAITip(){
+  const apiKey=localStorage.getItem('openai_api_key');
+  if(!apiKey){showToast('請先在設定頁輸入 API Key');return;}
+  const p=getProfile(),records=getBodyRecords();
+  const rec=records.find(r=>r.date===todayKey);
+  const meals=getMeals(todayKey);
+  const cal=meals.reduce((s,m)=>s+(m.calories||0),0);
+  const pro=meals.reduce((s,m)=>s+(m.protein||0),0);
+  const fat=meals.reduce((s,m)=>s+(m.fat||0),0);
+  const carbs=meals.reduce((s,m)=>s+(m.carbs||0),0);
+  const bmr=calcBMR(p,rec?.weight||p.weight);
+  const prompt=`你是減脂教練，請用繁體中文給出一句話（最多40字）今日建議。
+身高:${p.height||'未知'}cm 年齡:${p.age||'未知'}歲 目標體重:${p.goal||'未知'}kg
+今日體重:${rec?.weight||'未輸入'}kg 基礎代謝:${bmr||'無法計算'}kcal
+今日：熱量${cal}kcal 蛋白質${Math.round(pro)}g 碳水${Math.round(carbs)}g 脂肪${Math.round(fat)}g
+經期:${rec?.cycle||'無'} 備註:${rec?.note||'無'}
+飲食:${meals.map(m=>m.mealType+':'+m.name).join('、')||'無'}
+直接給建議文字，不要前綴。`;
+  showLoading('AI 分析今日狀態中...');
+  try{
+    const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},body:JSON.stringify({model:'gpt-4o-mini',max_tokens:100,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    const tip=data.choices[0].message.content.trim();
+    document.getElementById('ai-tip-text').textContent=tip;
+    document.getElementById('ai-tip-sub').textContent='基礎代謝：'+(bmr?bmr+' kcal':'請先設定個人資料')+'　今日攝取：'+cal+' kcal';
+    const box=document.getElementById('ai-tip-box');
+    box.className='ai-tip';
+    if(bmr&&cal<bmr) box.classList.add('warn');
+    else if(bmr&&cal>bmr*1.2) box.classList.add('danger');
+    else box.classList.add('good');
+  }catch(e){document.getElementById('ai-tip-text').textContent='AI 分析失敗，請確認 API Key 是否正確';}
+  hideLoading();
+}
+
+// ── 身體數據輸入 ──
+function selectCycle(btn,val){
+  document.querySelectorAll('.cycle-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');selectedCycle=val;
+}
+
+function saveBodyData(){
+  const w=document.getElementById('input-weight').value;
+  if(!w){showToast('請輸入體重');return;}
+  const records=getBodyRecords();
+  const idx=records.findIndex(r=>r.date===todayKey);
+  const entry={date:todayKey,weight:parseFloat(w),bodyfat:document.getElementById('input-bodyfat').value?parseFloat(document.getElementById('input-bodyfat').value):null,muscle:document.getElementById('input-muscle').value?parseFloat(document.getElementById('input-muscle').value):null,cycle:selectedCycle,note:document.getElementById('input-note').value};
+  if(idx>=0)records[idx]=entry;else records.unshift(entry);
+  localStorage.setItem('body_records',JSON.stringify(records));
+  ['input-weight','input-bodyfat','input-muscle','input-note'].forEach(id=>document.getElementById(id).value='');
+  showToast('✅ 數據儲存成功');
+  renderBodyHistory();renderWeekCompare();renderWeightChart();renderBfChart();updateHome();
+}
+
+// ── 週對比卡片 ──
+function renderWeekCompare(){
+  const records=getBodyRecords();
+  const thisWeek=getWeekRange(0);
+  const lastWeek=getWeekRange(-1);
+
+  function avgField(start,end,field){
+    const vals=[];
+    let d=new Date(start);
+    while(d<=end){
+      const k=fmtKey(d);
+      const r=records.find(x=>x.date===k);
+      if(r&&r[field]!=null) vals.push(r[field]);
+      d=addDays(d,1);
+    }
+    return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+  }
+
+  const fields=[
+    {key:'weight',label:'體重',unit:'kg',lowerBetter:true},
+    {key:'bodyfat',label:'體脂',unit:'%',lowerBetter:true},
+    {key:'muscle',label:'肌肉量',unit:'kg',lowerBetter:false},
+  ];
+
+  const thisVals=fields.map(f=>avgField(thisWeek.start,thisWeek.end,f.key));
+  const lastVals=fields.map(f=>avgField(lastWeek.start,lastWeek.end,f.key));
+
+  const el=document.getElementById('week-compare');
+  if(thisVals.every(v=>v===null)&&lastVals.every(v=>v===null)){
+    el.innerHTML='<div class="empty"><div class="empty-icon">📊</div><p>輸入數據後即可看到對比</p></div>';return;
+  }
+
+  let html=`<div class="compare-header"><div class="compare-header-label"></div><div class="compare-header-col">本週平均</div><div class="compare-header-col">上週平均</div><div class="compare-header-diff">變化</div></div>`;
+  fields.forEach((f,i)=>{
+    const tv=thisVals[i],lv=lastVals[i];
+    const diff=tv!=null&&lv!=null?(tv-lv):null;
+    let diffHTML='<span class="diff-neutral">--</span>';
+    if(diff!==null){
+      const isGood=f.lowerBetter?diff<0:diff>0;
+      const cls=diff===0?'diff-neutral':isGood?'diff-good':'diff-bad';
+      const sign=diff>0?'+':'';
+      diffHTML=`<span class="${cls}">${sign}${diff.toFixed(1)}${f.unit}</span>`;
+    }
+    html+=`<div class="compare-row">
+      <div class="compare-label">${f.label}</div>
+      <div class="compare-this"><div class="compare-val">${tv!=null?tv.toFixed(1):'--'}</div><div class="compare-sub">${f.unit}</div></div>
+      <div class="compare-last"><div class="compare-val">${lv!=null?lv.toFixed(1):'--'}</div><div class="compare-sub">${f.unit}</div></div>
+      <div class="compare-diff">${diffHTML}</div>
+    </div>`;
+  });
+  el.innerHTML=html;
+}
+
+// ── 體重圖 ──
+function setWeightPeriod(p){
+  weightPeriod=p;weightOffset=0;
+  document.getElementById('weight-period-week').classList.toggle('active',p==='week');
+  document.getElementById('weight-period-month').classList.toggle('active',p==='month');
+  renderWeightChart();
+}
+function shiftWeightChart(dir){
+  weightOffset+=dir;
+  if(weightOffset>0)weightOffset=0;
+  renderWeightChart();
+}
+function renderWeightChart(){
+  const records=getBodyRecords();
+  let days,label;
+  if(weightPeriod==='week'){
+    const {start,end}=getWeekRange(weightOffset);
+    days=getDayRange(end,7);
+    label=rangeLabel(start,end);
+  } else {
+    const {start,end}=getMonthRange(weightOffset);
+    days=[];let d=new Date(start);while(d<=end){days.push(new Date(d));d=addDays(d,1);}
+    label=start.getFullYear()+'年'+(start.getMonth()+1)+'月';
+  }
+  document.getElementById('weight-range-label').textContent=label;
+  document.getElementById('weight-next').disabled=weightOffset>=0;
+
+  const labels=days.map(d=>fmtLabel(d));
+  const data=days.map(d=>{const r=records.find(x=>x.date===fmtKey(d));return r?r.weight:null;});
+
+  if(weightChartInst)weightChartInst.destroy();
+  weightChartInst=new Chart(document.getElementById('weight-chart'),{
+    type:'line',
+    data:{labels,datasets:[{label:'體重 kg',data,borderColor:'#4f7cff',backgroundColor:'rgba(79,124,255,0.1)',tension:0.4,fill:true,pointRadius:4,pointBackgroundColor:'#4f7cff',spanGaps:true}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{font:{size:11}}},x:{ticks:{font:{size:10}}}}}
+  });
+}
+
+// ── 體脂/肌肉圖 ──
+function setBfPeriod(p){
+  bfPeriod=p;bfOffset=0;
+  document.getElementById('bf-period-week').classList.toggle('active',p==='week');
+  document.getElementById('bf-period-month').classList.toggle('active',p==='month');
+  renderBfChart();
+}
+function shiftBfChart(dir){
+  bfOffset+=dir;if(bfOffset>0)bfOffset=0;renderBfChart();
+}
+function renderBfChart(){
+  const records=getBodyRecords();
+  let days,label;
+  if(bfPeriod==='week'){
+    const {start,end}=getWeekRange(bfOffset);
+    days=getDayRange(end,7);label=rangeLabel(start,end);
+  } else {
+    const {start,end}=getMonthRange(bfOffset);
+    days=[];let d=new Date(start);while(d<=end){days.push(new Date(d));d=addDays(d,1);}
+    label=start.getFullYear()+'年'+(start.getMonth()+1)+'月';
+  }
+  document.getElementById('bf-range-label').textContent=label;
+  document.getElementById('bf-next').disabled=bfOffset>=0;
+
+  const labels=days.map(d=>fmtLabel(d));
+  const bfData=days.map(d=>{const r=records.find(x=>x.date===fmtKey(d));return r?r.bodyfat:null;});
+  const muscleData=days.map(d=>{const r=records.find(x=>x.date===fmtKey(d));return r?r.muscle:null;});
+
+  if(bfChartInst)bfChartInst.destroy();
+  bfChartInst=new Chart(document.getElementById('bodyfat-chart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'體脂 %',data:bfData,borderColor:'#ff4d6d',backgroundColor:'rgba(255,77,109,0.08)',tension:0.4,fill:true,pointRadius:4,spanGaps:true},
+      {label:'肌肉 kg',data:muscleData,borderColor:'#2ec4a9',backgroundColor:'rgba(46,196,169,0.08)',tension:0.4,fill:false,pointRadius:4,spanGaps:true}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:11}}}},scales:{y:{ticks:{font:{size:11}}},x:{ticks:{font:{size:10}}}}}
+  });
+}
+
+// ── 歷史紀錄 ──
+function renderBodyHistory(){
+  const records=getBodyRecords();
+  const el=document.getElementById('body-history');
+  if(!records.length){el.innerHTML='<div class="empty"><div class="empty-icon">📋</div><p>還沒有紀錄</p></div>';return;}
+  el.innerHTML=records.slice(0,20).map(r=>`<div class="history-item"><div><div class="history-main">${r.weight} kg${r.bodyfat?' / '+r.bodyfat+'%':''}${r.muscle?' / 肌 '+r.muscle+'kg':''}</div><div class="history-sub">${r.date}${r.note?' · '+r.note:''}</div></div>${r.cycle&&r.cycle!=='無'?`<span class="history-tag">${r.cycle}</span>`:''}</div>`).join('');
+}
+
+// ── 飲食拍照 ──
+async function handlePhoto(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=async(e)=>{
+    const base64=e.target.result;
+    document.getElementById('photo-preview').innerHTML=`<img src="${base64}" style="width:100%;border-radius:12px;margin-bottom:10px"/>`;
+    const apiKey=localStorage.getItem('openai_api_key');
+    if(!apiKey){showToast('請先設定 API Key');showAICard({});return;}
+    showLoading('AI 辨識食物中...');
+    try{
+      const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},body:JSON.stringify({model:'gpt-4o',max_tokens:300,messages:[{role:'user',content:[{type:'image_url',image_url:{url:`data:image/jpeg;base64,${base64.split(',')[1]}`}},{type:'text',text:'辨識食物，只回傳JSON不要其他文字：{"name":"食物名稱","mealType":"早餐或午餐或晚餐或點心","calories":數字,"protein":數字,"carbs":數字,"fat":數字}'}]}]})});
+      const data=await res.json();
+      const result=JSON.parse(data.choices[0].message.content.replace(/```json|```/g,'').trim());
+      showAICard(result);showToast('✅ 辨識完成，請確認後儲存');
+    }catch(e){showToast('辨識失敗，請手動修改');showAICard({});}
+    hideLoading();
+  };
+  reader.readAsDataURL(file);
+}
+
+function showAICard(r){
+  document.getElementById('ai-result-card').style.display='block';
+  document.getElementById('result-name').value=r.name||'';
+  document.getElementById('result-meal').value=r.mealType||'午餐';
+  document.getElementById('result-calories').value=r.calories||'';
+  document.getElementById('result-protein').value=r.protein||'';
+  document.getElementById('result-carbs').value=r.carbs||'';
+  document.getElementById('result-fat').value=r.fat||'';
+}
+
+function saveAIResult(){
+  const name=document.getElementById('result-name').value;
+  if(!name){showToast('請輸入食物名稱');return;}
+  const entry={name,mealType:document.getElementById('result-meal').value,calories:parseInt(document.getElementById('result-calories').value)||0,protein:parseFloat(document.getElementById('result-protein').value)||0,carbs:parseFloat(document.getElementById('result-carbs').value)||0,fat:parseFloat(document.getElementById('result-fat').value)||0,time:new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})};
+  const meals=getMeals(todayKey);meals.push(entry);setMeals(todayKey,meals);
+  document.getElementById('ai-result-card').style.display='none';document.getElementById('photo-preview').innerHTML='';document.getElementById('food-photo').value='';
+  showToast('✅ 飲食紀錄儲存成功');renderTodayMeals();updateHome();
+}
+
+function renderTodayMeals(){
+  const meals=getMeals(todayKey);
+  const el=document.getElementById('today-meals');
+  if(!meals.length){el.innerHTML='<div class="empty"><div class="empty-icon">🍽️</div><p>今天還沒有飲食紀錄</p></div>';return;}
+  const groups={早餐:[],午餐:[],晚餐:[],點心:[],未分類:[]};
+  meals.forEach((m,i)=>{
+    const type=m.mealType||m.meal||'未分類';
+    const key=groups[type]!==undefined?type:'未分類';
+    groups[key].push({...m,mealType:type,idx:i});
+  });
+  el.innerHTML=Object.entries(groups).filter(([,v])=>v.length>0).map(([k,v])=>`
+    <div class="meal-section"><div class="meal-section-title">${k}</div>
+    ${v.map(m=>`<div class="meal-item">
+      <div class="meal-info">
+        <div class="meal-name">${m.name}</div>
+        <div class="meal-meta">${m.calories} kcal · 蛋白質 ${m.protein}g · 碳水 ${m.carbs}g · 脂肪 ${m.fat||0}g</div>
+      </div>
+      <div class="meal-actions">
+        <button class="btn-sm btn-edit" onclick="openMealModal(${m.idx})">編輯</button>
+        <button class="btn-sm btn-delete" onclick="deleteMeal(${m.idx})">刪除</button>
+      </div>
+    </div>`).join('')}
+    </div>`).join('');
+}
+
+function openMealModal(index){
+  editingMealIndex=index;
+  document.getElementById('meal-modal-title').textContent=index===-1?'新增飲食':'編輯飲食';
+  if(index!==-1){
+    const m=getMeals(todayKey)[index];
+    document.getElementById('modal-name').value=m.name;
+    document.getElementById('modal-meal-type').value=m.mealType||m.meal||'午餐';
+    document.getElementById('modal-calories').value=m.calories;
+    document.getElementById('modal-protein').value=m.protein;
+    document.getElementById('modal-carbs').value=m.carbs;
+    document.getElementById('modal-fat').value=m.fat||0;
+  } else {
+    ['modal-name','modal-calories','modal-protein','modal-carbs','modal-fat'].forEach(id=>document.getElementById(id).value='');
+  }
+  document.getElementById('meal-modal').classList.add('show');
+}
+function closeMealModal(){document.getElementById('meal-modal').classList.remove('show');}
+function saveMealFromModal(){
+  const name=document.getElementById('modal-name').value;
+  if(!name){showToast('請輸入食物名稱');return;}
+  const entry={name,mealType:document.getElementById('modal-meal-type').value,calories:parseInt(document.getElementById('modal-calories').value)||0,protein:parseFloat(document.getElementById('modal-protein').value)||0,carbs:parseFloat(document.getElementById('modal-carbs').value)||0,fat:parseFloat(document.getElementById('modal-fat').value)||0,time:new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})};
+  const meals=getMeals(todayKey);
+  if(editingMealIndex===-1)meals.push(entry);else meals[editingMealIndex]=entry;
+  setMeals(todayKey,meals);closeMealModal();showToast('✅ 儲存成功');renderTodayMeals();updateHome();
+}
+function deleteMeal(index){
+  const meals=getMeals(todayKey);meals.splice(index,1);setMeals(todayKey,meals);
+  showToast('🗑️ 已刪除');renderTodayMeals();updateHome();
+}
+// 首頁刪除（同 deleteMeal，呼叫後刷新首頁）
+function deleteMealHome(index){
+  deleteMeal(index);
+}
+
+// ── 熱量圖（週切換） ──
+function shiftCalChart(dir){calOffset+=dir;if(calOffset>0)calOffset=0;renderCalChart();}
+function renderCalChart(){
+  const {start,end}=getWeekRange(calOffset);
+  const days=getDayRange(end,7);
+  const p=getProfile();
+  const records=getBodyRecords();
+  const weights=records.map(r=>r.weight).filter(Boolean);
+  const bmr=calcBMR(p,weights[0]);
+  const calData=days.map(d=>getMeals(fmtKey(d)).reduce((s,m)=>s+(m.calories||0),0));
+  document.getElementById('cal-range-label').textContent=rangeLabel(start,end);
+  document.getElementById('cal-next').disabled=calOffset>=0;
+
+  if(calChartInst)calChartInst.destroy();
+  calChartInst=new Chart(document.getElementById('calorie-chart'),{
+    type:'bar',
+    data:{labels:days.map(d=>fmtLabel(d)),datasets:[{label:'熱量',data:calData,backgroundColor:calData.map(c=>c>(bmr||1500)?'rgba(255,77,109,0.75)':'rgba(79,124,255,0.75)'),borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{font:{size:11}}},x:{ticks:{font:{size:10}}}}}
+  });
+}
+
+// ── 週報數據 ──
+function renderWeeklyStats(){
+  const {start,end}=getWeekRange(0);
+  const days=getDayRange(end,7);
+  const records=getBodyRecords();
+  const allMeals=days.map(d=>getMeals(fmtKey(d)));
+  const avgCal=Math.round(allMeals.reduce((s,m)=>s+m.reduce((a,b)=>a+(b.calories||0),0),0)/7);
+  const avgPro=Math.round(allMeals.reduce((s,m)=>s+m.reduce((a,b)=>a+(b.protein||0),0),0)/7);
+  const weekRec=records.filter(r=>{const d=new Date(r.date);return d>=start&&d<=end;});
+  const weights=weekRec.map(r=>r.weight).filter(Boolean);
+  const wChange=weights.length>=2?(weights[weights.length-1]-weights[0]).toFixed(1):null;
+  const bfs=weekRec.map(r=>r.bodyfat).filter(Boolean);
+  const bfChange=bfs.length>=2?(bfs[bfs.length-1]-bfs[0]).toFixed(1):null;
+  const p=getProfile();const bmr=calcBMR(p,weights[0]);
+  const overDays=allMeals.filter(m=>m.reduce((s,x)=>s+(x.calories||0),0)>(bmr||1500)).length;
+  document.getElementById('weekly-stats').innerHTML=`
+    <div class="report-stat"><span class="report-label">平均每日熱量</span><span class="report-value">${avgCal} kcal</span></div>
+    <div class="report-stat"><span class="report-label">平均蛋白質</span><span class="report-value">${avgPro} g</span></div>
+    <div class="report-stat"><span class="report-label">體重變化</span><span class="report-value ${wChange>0?'up':'down'}">${wChange!==null?(wChange>0?'↑':'↓')+Math.abs(wChange)+' kg':'資料不足'}</span></div>
+    <div class="report-stat"><span class="report-label">體脂變化</span><span class="report-value ${bfChange>0?'up':'down'}">${bfChange!==null?(bfChange>0?'↑':'↓')+Math.abs(bfChange)+'%':'資料不足'}</span></div>
+    <div class="report-stat"><span class="report-label">熱量超標天數</span><span class="report-value ${overDays>3?'up':''}">${overDays} / 7 天</span></div>`;
+}
+
+async function generateWeeklyReport(){
+  const apiKey=localStorage.getItem('openai_api_key');
+  if(!apiKey){showToast('請先設定 API Key');return;}
+  const {end}=getWeekRange(0);
+  const days=getDayRange(end,7);
+  const records=getBodyRecords();const p=getProfile();
+  const summary=days.map(d=>{
+    const k=fmtKey(d);const m=getMeals(k);
+    const cal=m.reduce((s,x)=>s+(x.calories||0),0);
+    const pro=m.reduce((s,x)=>s+(x.protein||0),0);
+    const fat=m.reduce((s,x)=>s+(x.fat||0),0);
+    const rec=records.find(r=>r.date===k);
+    return `${k}：熱量${cal}kcal 蛋白質${Math.round(pro)}g 脂肪${Math.round(fat)}g 體重${rec?.weight||'未記錄'}kg 經期:${rec?.cycle||'無'}${rec?.note?' 備註:'+rec.note:''}`;
+  }).join('\n');
+  const prompt=`你是減脂教練，請用繁體中文分析以下一週數據：
+身高:${p.height||'未知'}cm 年齡:${p.age||'未知'}歲 目標體重:${p.goal||'未知'}kg
+${summary}
+格式：
+【本週評估】一句話整體評估
+【建議1】具體改善建議
+【建議2】具體改善建議
+【建議3】具體改善建議
+【下週目標】一句話目標`;
+  showLoading('AI 產生週報分析中...');
+  try{
+    const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},body:JSON.stringify({model:'gpt-4o-mini',max_tokens:500,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    const lines=data.choices[0].message.content.trim().split('\n').filter(l=>l.trim());
+    document.getElementById('weekly-ai-content').innerHTML=lines.map(line=>{
+      const match=line.match(/【(.+?)】(.+)/);
+      if(match){
+        if(match[1].startsWith('建議')){const num=match[1].replace('建議','');return `<div class="advice-item"><div class="advice-num">${num}</div><div>${match[2].trim()}</div></div>`;}
+        return `<div class="report-stat"><span class="report-label">${match[1]}</span><span class="report-value" style="font-size:13px;text-align:right;max-width:60%;color:var(--text)">${match[2].trim()}</span></div>`;
+      }
+      return `<div style="font-size:13px;padding:6px 0;color:var(--text2)">${line}</div>`;
+    }).join('');
+    showToast('✅ 週報產生完成');
+  }catch(e){document.getElementById('weekly-ai-content').innerHTML='<div class="empty"><p>產生失敗，請確認 API Key</p></div>';}
+  hideLoading();
+}
+
+// ── 設定 ──
+function loadProfile(){
+  const p=getProfile();
+  if(p.height)document.getElementById('setting-height').value=p.height;
+  if(p.age)document.getElementById('setting-age').value=p.age;
+  if(p.weight)document.getElementById('setting-weight').value=p.weight;
+  if(p.goal)document.getElementById('setting-goal').value=p.goal;
+  const key=localStorage.getItem('openai_api_key');
+  if(key)document.getElementById('api-key-input').value=key;
+}
+function saveProfile(){
+  const profile={height:parseFloat(document.getElementById('setting-height').value)||null,age:parseInt(document.getElementById('setting-age').value)||null,weight:parseFloat(document.getElementById('setting-weight').value)||null,goal:parseFloat(document.getElementById('setting-goal').value)||null};
+  localStorage.setItem('profile',JSON.stringify(profile));showToast('✅ 個人資料已儲存');updateHome();
+}
+function saveApiKey(){
+  const key=document.getElementById('api-key-input').value.trim();
+  if(!key){showToast('請輸入 API Key');return;}
+  localStorage.setItem('openai_api_key',key);showToast('✅ API Key 儲存成功');
+}
+
+// ── 初始化 ──
+updateHome();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
